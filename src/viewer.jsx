@@ -6,6 +6,7 @@ import { Minus, Plus, RotateCcw, RotateCw, Scan } from 'lucide-react';
 import { makeJacket } from './garment.js';
 
 export default function JacketViewer({ product }) {
+  const { cut, tone } = product;
   const host = useRef(null);
   const view = useRef(null);
   const [failure, setFailure] = useState(false);
@@ -49,7 +50,7 @@ export default function JacketViewer({ product }) {
     const rim = new THREE.DirectionalLight('#d5ac82', 2.5);
     rim.position.set(3, 1, -3);
     scene.add(rim);
-    const jacket = makeJacket(product);
+    const jacket = makeJacket({ cut, tone });
     scene.add(jacket);
 
     const render = () => renderer.render(scene, camera);
@@ -94,7 +95,7 @@ export default function JacketViewer({ product }) {
       renderer.domElement.remove();
       view.current = null;
     };
-  }, [product]);
+  }, [cut, tone]);
 
   return (
     <div className="jacket-viewer">

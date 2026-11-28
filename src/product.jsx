@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Box, ChevronLeft, ShoppingBag } from 'lucide-react';
+import { jacketModels } from '../shared/jacket-models.js';
 import { money, sizes, useShop } from './shop.jsx';
 
 const JacketViewer = lazy(() => import('./viewer.jsx'));
@@ -52,9 +53,10 @@ export function ProductPage() {
 
 export function StudioPage() {
   const [params, setParams] = useSearchParams();
-  const { products } = useShop();
-  const product = products.find((item) => item.slug === params.get('jacket')) ?? products[0];
-  if (!product) return <ProductUnavailable />;
+  const { products, loading, productError, refreshProducts } = useShop();
+  const hasListings = products.length > 0;
+  const jackets = hasListings ? products : jacketModels;
+  const product = jackets.find((item) => item.slug === params.get('jacket')) ?? jackets[0];
   return (
     <main className="layout studio-page" id="main">
       <Link className="back-link" to="/#collection"><ChevronLeft size={16} /> The collection</Link>
@@ -63,12 +65,19 @@ export function StudioPage() {
         <Suspense fallback={<div className="jacket-viewer viewer-placeholder" role="status">Opening the 3D studio…</div>}><JacketViewer key={product.slug} product={product} /></Suspense>
         <aside className="studio-aside">
           <label htmlFor="studio-jacket">Choose a jacket</label>
-          <select id="studio-jacket" value={product.slug} onChange={(event) => setParams({ jacket: event.target.value }, { preventScrollReset: true })}>{products.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select>
+          <select id="studio-jacket" value={product.slug} onChange={(event) => setParams({ jacket: event.target.value }, { preventScrollReset: true })}>{jackets.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select>
           <h2>{product.name}</h2>
           <div className="color-line"><span className="swatch" style={{ backgroundColor: product.tone }} />{product.color} · {product.cut}</div>
           <p>{product.description}</p>
           <p className="studio-note">Illustrative 3D model. Drag to rotate and scroll or pinch to zoom.</p>
-          <Link className="button primary full" to={`/jackets/${product.slug}`}>View jacket and sizes</Link>
+          {hasListings && <Link className="button primary full" to={`/jackets/${product.slug}`}>View jacket and sizes</Link>}
+          {!hasListings && <div>
+            <p className="studio-note" role="status">{loading
+              ? 'Loading store listings. You can explore the sample jackets now.'
+              : productError ? 'The store catalog is temporarily unavailable. These jackets are studio samples.'
+                : 'These jackets are studio samples. The store has no live listings yet.'}</p>
+            {productError && <button className="quiet-button" onClick={refreshProducts}>Retry catalog</button>}
+          </div>}
         </aside>
       </div>
     </main>
