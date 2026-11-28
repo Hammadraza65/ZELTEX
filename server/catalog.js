@@ -1,0 +1,47 @@
+export const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+export const cuts = ['Biker', 'Bomber', 'Racer'];
+
+export const catalog = [
+  {
+    slug: 'the-monarch',
+    name: 'The Monarch',
+    cut: 'Biker',
+    color: 'Obsidian',
+    tone: '#232221',
+    price: 48900,
+    image: '/images/monarch.webp',
+    description: 'An asymmetric zip, generous lapels and a belted waist. The Monarch takes the classic double rider silhouette and gives it a clean, deliberate finish.',
+    details: 'Smooth black leather, asymmetric metal zipper, zip cuffs, belted hem and satin lining.',
+    stock: { XS: 3, S: 6, M: 8, L: 8, XL: 5, XXL: 2 },
+    active: true,
+    position: 0,
+  },
+  {
+    slug: 'the-heritage',
+    name: 'The Heritage',
+    cut: 'Bomber',
+    color: 'Tobacco',
+    tone: '#663c28',
+    price: 45900,
+    image: '/images/heritage.webp',
+    description: 'A softly structured leather bomber in warm tobacco brown. A clean collar and ribbed hem give it an easy shape that works over a tee or knit.',
+    details: 'Smooth tobacco leather, straight metal zipper, ribbed cuffs and hem, two welt pockets and satin lining.',
+    stock: { XS: 2, S: 5, M: 8, L: 8, XL: 5, XXL: 3 },
+    active: true,
+    position: 1,
+  },
+  {
+    slug: 'the-apex',
+    name: 'The Apex',
+    cut: 'Racer',
+    color: 'Graphite',
+    tone: '#343637',
+    price: 47900,
+    image: '/images/apex.webp',
+    description: 'A pared-back café racer with a close collar, a straight zip and a narrow profile. The Apex puts the focus on the leather and the line of the jacket.',
+    details: 'Graphite leather, snap stand collar, straight metal zipper, two zip pockets and satin lining.',
+    stock: { XS: 2, S: 6, M: 7, L: 7, XL: 4, XXL: 2 },
+    active: true,
+    position: 2,
+  },
+];
