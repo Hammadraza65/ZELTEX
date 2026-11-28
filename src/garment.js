@@ -55,9 +55,9 @@ function skin(rows, section, material, columns = 64) {
   return mesh(geometry, material);
 }
 
-function welt(points, material, radius = .012) {
+function welt(points, material, radius, segments, sides) {
   const curve = new THREE.CatmullRomCurve3(points.map(vector));
-  return mesh(new THREE.TubeGeometry(curve, 24, radius, 6, false), material);
+  return mesh(new THREE.TubeGeometry(curve, segments, radius, sides, false), material);
 }
 
 function panel(points, material) {
@@ -68,11 +68,16 @@ function panel(points, material) {
   return mesh(geometry, material);
 }
 
-export function makeJacket(product) {
+export function makeJacket(product, { software = false } = {}) {
   const biker = product.cut === 'Biker';
   const bomber = product.cut === 'Bomber';
   const jacket = new THREE.Group();
-  const bumpMap = leatherMap();
+  const bumpMap = software ? null : leatherMap();
+  const resolution = software ? .5 : 1;
+  const surface = (rows, section, material, columns = 64) =>
+    skin(Math.ceil(rows * resolution), section, material, Math.ceil(columns * resolution));
+  const seam = (points, material, radius = .012) =>
+    welt(points, material, radius, software ? 14 : 24, software ? 4 : 6);
   const tone = new THREE.Color(product.tone);
   const leather = new THREE.MeshPhysicalMaterial({
     color: tone, roughness: .54, metalness: .065, clearcoat: .18, clearcoatRoughness: .44,
@@ -96,15 +101,15 @@ export function makeJacket(product) {
     return [(width + ripple) * Math.sin(angle) * scale, y, (depth + ripple) * Math.sign(front) * Math.pow(Math.abs(front), .57) * scale];
   }
 
-  jacket.add(skin(50, torsoSection, leather));
-  jacket.add(skin(24, (v, u) => torsoSection(.60 + v * .4, u, .945), satin));
+  jacket.add(surface(50, torsoSection, leather));
+  jacket.add(surface(24, (v, u) => torsoSection(.60 + v * .4, u, .945), satin));
   const hemY = bomber ? -.858 : -.9;
-  jacket.add(skin(8, (v, u) => {
+  jacket.add(surface(8, (v, u) => {
     const a = u * tau;
     const ribs = bomber ? Math.cos(a * 104) * .005 : 0;
     return [(bomber ? .45 + ribs : .433) * Math.sin(a), hemY + (v - .5) * (bomber ? .135 : .04), (.224 + ribs) * Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), .57)];
   }, edge, 160));
-  jacket.add(welt(Array.from({ length: 33 }, (_, index) => torsoSection(.08, index / 32)), stitch, .0035));
+  jacket.add(seam(Array.from({ length: 33 }, (_, index) => torsoSection(.08, index / 32)), stitch, .0035));
 
   for (const direction of [-1, 1]) {
     const sleeve = new THREE.CatmullRomCurve3([
@@ -122,30 +127,30 @@ export function makeJacket(product) {
       center.z += radius * .84 * Math.sin(angle);
       return center.toArray();
     }
-    jacket.add(skin(36, sleeveSection, leather, 44));
-    jacket.add(skin(8, (v, u) => sleeveSection(.91 + v * .09, u, true), edge, 48));
-    jacket.add(welt(Array.from({ length: 33 }, (_, index) => sleeveSection(.93, index / 32, true)), stitch, .0035));
-    jacket.add(welt(Array.from({ length: 20 }, (_, index) => sleeveSection(index / 26, .65)), edge, .006));
+    jacket.add(surface(36, sleeveSection, leather, 44));
+    jacket.add(surface(8, (v, u) => sleeveSection(.91 + v * .09, u, true), edge, 48));
+    jacket.add(seam(Array.from({ length: 33 }, (_, index) => sleeveSection(.93, index / 32, true)), stitch, .0035));
+    jacket.add(seam(Array.from({ length: 20 }, (_, index) => sleeveSection(index / 26, .65)), edge, .006));
 
     const pocket = [[direction * .29, -.58, .262], [direction * .36, -.41, .237], [direction * .39, -.28, .219]];
-    jacket.add(welt(pocket, edge, .024));
-    jacket.add(welt(pocket.map(([x, y, z]) => [x, y, z + .014]), bomber ? stitch : metal, .005));
-    jacket.add(welt([[direction * .22, .59, .146], [direction * .38, .53, .166], [direction * .49, .43, .131], [direction * .56, .23, .125]], stitch, .004));
+    jacket.add(seam(pocket, edge, .024));
+    jacket.add(seam(pocket.map(([x, y, z]) => [x, y, z + .014]), bomber ? stitch : metal, .005));
+    jacket.add(seam([[direction * .22, .59, .146], [direction * .38, .53, .166], [direction * .49, .43, .131], [direction * .56, .23, .125]], stitch, .004));
 
     if (biker) {
       const lapel = [[direction * .18, .745, .16], [direction * .40, .57, .21], [direction * .23, .28, .344], [direction * .045, .10, .319]];
       jacket.add(panel(lapel, leather));
-      jacket.add(welt(lapel, edge, .013));
+      jacket.add(seam(lapel, edge, .013));
       jacket.add(mesh(new THREE.SphereGeometry(.022, 10, 8), metal, [direction * .34, .536, .244]));
     } else if (bomber) {
       const lapel = [[direction * .16, .753, .161], [direction * .32, .66, .186], [direction * .38, .42, .217], [direction * .125, .49, .318]];
       jacket.add(panel(lapel, leather));
-      jacket.add(welt(lapel, edge, .009));
+      jacket.add(seam(lapel, edge, .009));
     }
   }
 
   if (!biker) {
-    jacket.add(skin(10, (v, u) => {
+    jacket.add(surface(10, (v, u) => {
       const a = .06 + u * (tau - .12);
       return [(.246 - v * .012) * Math.sin(a), .71 + v * (bomber ? .071 : .125), .18 * Math.cos(a)];
     }, leather));
@@ -153,8 +158,8 @@ export function makeJacket(product) {
   const zipper = biker
     ? [[-.12, -.89, .231], [-.14, -.63, .267], [-.14, -.30, .298], [-.11, -.05, .313], [.03, .11, .329], [.29, .38, .279]]
     : [[0, -.9, .231], [0, -.65, .252], [0, -.34, .294], [0, .06, .322], [0, .37, .31], [0, .60, .237], [0, .73, .196]];
-  jacket.add(welt(zipper, edge, .027));
-  jacket.add(welt(zipper.map(([x, y, z]) => [x, y, z + .016]), metal, .009));
+  jacket.add(seam(zipper, edge, .027));
+  jacket.add(seam(zipper.map(([x, y, z]) => [x, y, z + .016]), metal, .009));
   const pull = mesh(new THREE.BoxGeometry(.032, .066, .018), metal, [zipper.at(-1)[0], zipper.at(-1)[1] - .038, zipper.at(-1)[2] + .028]);
   pull.rotation.z = biker ? -.49 : .08;
   jacket.add(pull);
